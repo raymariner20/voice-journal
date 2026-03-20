@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Journal AI - Turn Ramblings into Clear Thoughts</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --bg: #0f0f1a;
+            --surface: #1a1a2e;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: rgba(255,255,255,0.1);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+        
+        .recorder-card {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            border: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+        
+        .record-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 40px rgba(239, 68, 68, 0.4);
+        }
+        
+        .record-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 50px rgba(239, 68, 68, 0.5);
+        }
+        
+        .record-btn.recording {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .status {
+            margin-top: 20px;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+        
+        .timer {
+            font-size: 2rem;
+            font-weight: 300;
+            margin-top: 10px;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .output-card {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+        
+        .output-card.active {
+            display: block;
+        }
+        
+        .output-card h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .transcript-box {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            font-style: italic;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+        
+        .organized-box {
+            background: rgba(99, 102, 241, 0.1);
+            border-left: 3px solid var(--primary);
+            border-radius: 12px;
+            padding: 20px;
+            line-height: 1.8;
+        }
+        
+        .organized-box h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .organized-box ul {
+            margin-left: 20px;
+        }
+        
+        .organized-box li {
+            margin-bottom: 8px;
+        }
+        
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: var(--text);
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        .journal-entries {
+            margin-top: 40px;
+        }
+        
+        .journal-entries h2 {
+            margin-bottom: 20px;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+        
+        .entry {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .entry:hover {
+            border-color: var(--primary);
+        }
+        
+        .entry-date {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        
+        .entry-preview {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .tips {
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .tips h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .tips ul {
+            margin-left: 20px;
+            color: var(--text-muted);
+        }
+        
+        .tips li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎙️ Voice Journal AI</h1>
+            <p>Ramble freely. I'll organize your thoughts.</p>
+        </header>
+        
+        <div class="recorder-card">
+            <button class="record-btn" id="recordBtn">🎤</button>
+            <div class="status" id="status">Tap to start recording</div>
+            <div class="timer" id="timer">00:00</div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Organizing your thoughts...</p>
+        </div>
+        
+        <div class="output-card" id="output">
+            <h3>📝 Raw Transcript</h3>
+            <div class="transcript-box" id="transcript"></div>
+            
+            <h3>✨ Organized Thoughts</h3>
+            <div class="organized-box" id="organized"></div>
+            
+            <div class="action-btns">
+                <button class="btn btn-secondary" onclick="copyOutput()">📋 Copy</button>
+                <button class="btn btn-primary" onclick="saveEntry()">💾 Save</button>
+                <button class="btn btn-secondary" onclick="newRecording()">🎙️ New</button>
+            </div>
+        </div>
+        
+        <div class="journal-entries" id="journalSection" style="display: none;">
+            <h2>📚 Previous Entries</h2>
+            <div id="entriesList"></div>
+        </div>
+        
+        <div class="tips">
+            <h4>💡 Tips for best results</h4>
+            <ul>
+                <li>Speak naturally — don't worry about being perfect</li>
+                <li>Pause between different ideas</li>
+                <li>Mention key topics explicitly ("The main point is...")</li>
+                <li>1-3 minutes is the sweet spot</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+        let recordingStartTime;
+        let timerInterval;
+        let entries = JSON.parse(localStorage.getItem('journalEntries') || '[]');
+        
+        const recordBtn = document.getElementById('recordBtn');
+        const status = document.getElementById('status');
+        const timer = document.getElementById('timer');
+        const loading = document.getElementById('loading');
+        const output = document.getElementById('output');
+        const transcript = document.getElementById('transcript');
+        const organized = document.getElementById('organized');
+        
+        recordBtn.addEventListener('click', toggleRecording);
+        
+        async function toggleRecording() {
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                stopRecording();
+            }
+        }
+        
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    await processAudio(audioBlob);
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                recordingStartTime = Date.now();
+                
+                recordBtn.classList.add('recording');
+                recordBtn.textContent = '⏹';
+                status.textContent = 'Recording... tap to stop';
+                
+                timerInterval = setInterval(updateTimer, 1000);
+                
+            } catch (err) {
+                alert('Please allow microphone access to use this app');
+                console.error(err);
+            }
+        }
+        
+        function stopRecording() {
+            mediaRecorder.stop();
+            mediaRecorder.stream.getTracks().forEach(track => track.stop());
+            
+            isRecording = false;
+            clearInterval(timerInterval);
+            
+            recordBtn.classList.remove('recording');
+            recordBtn.textContent = '🎤';
+            status.textContent = 'Processing...';
+            timer.textContent = '00:00';
+            
+            loading.classList.add('active');
+        }
+        
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const secs = (elapsed % 60).toString().padStart(2, '0');
+            timer.textContent = `${mins}:${secs}`;
+        }
+        
+        async function processAudio(audioBlob) {
+            // Simulate processing delay
+            await new Promise(r => setTimeout(r, 1500));
+            
+            // For demo, show sample output
+            // In real app, send to Whisper API then Claude
+            const sampleTranscript = "I've been thinking about the project a lot lately. The main thing is we need to focus on user experience first. Also, the timeline is tight so we should prioritize core features. Oh and don't forget to talk to the design team about the new mockups.";
+            
+            const organizedOutput = organizeThoughts(sampleTranscript);
+            
+            transcript.textContent = `"${sampleTranscript}"`;
+            organized.innerHTML = organizedOutput;
+            
+            loading.classList.remove('active');
+            output.classList.add('active');
+            status.textContent = 'Done! Here are your organized thoughts';
+            
+            // Store for saving
+            output.dataset.transcript = sampleTranscript;
+            output.dataset.organized = organizedOutput;
+        }
+        
+        function organizeThoughts(text) {
+            // Simple organization logic
+            // In real app, send to Claude API
+            
+            const lines = text.split(/[.!?]+/).filter(l => l.trim().length > 10);
+            
+            let html = '<h4>Key Points</h4><ul>';
+            
+            // Extract main topics
+            const topics = [
+                { keyword: 'main thing', label: 'Main Priority' },
+                { keyword: 'focus', label: 'Focus Area' },
+                { keyword: 'prioritize', label: 'Priority' },
+                { keyword: 'don\'t forget', label: 'Action Item' },
+                { keyword: 'timeline', label: 'Timeline Note' }
+            ];
+            
+            lines.forEach(line => {
+                const lower = line.toLowerCase();
+                topics.forEach(topic => {
+                    if (lower.includes(topic.keyword)) {
+                        html += `<li><strong>${topic.label}:</strong> ${line.trim()}</li>`;
+                    }
+                });
+            });
+            
+            html += '</ul>';
+            
+            // Add summary
+            html += '<h4 style="margin-top: 15px;">Summary</h4>';
+            html += '<p>Focus on user experience and prioritize core features due to tight timeline. Coordinate with design team on mockups.</p>';
+            
+            return html;
+        }
+        
+        function copyOutput() {
+            const text = output.dataset.organized.replace(/<[^>]+>/g, '');
+            navigator.clipboard.writeText(text);
+            alert('Copied to clipboard!');
+        }
+        
+        function saveEntry() {
+            const entry = {
+                id: Date.now(),
+                date: new Date().toLocaleString(),
+                transcript: output.dataset.transcript,
+                organized: output.dataset.organized
+            };
+            
+            entries.unshift(entry);
+            localStorage.setItem('journalEntries', JSON.stringify(entries));
+            
+            renderEntries();
+            alert('Saved to your journal!');
+        }
+        
+        function newRecording() {
+            output.classList.remove('active');
+            status.textContent = 'Tap to start recording';
+        }
+        
+        function renderEntries() {
+            const section = document.getElementById('journalSection');
+            const list = document.getElementById('entriesList');
+            
+            if (entries.length === 0) return;
+            
+            section.style.display = 'block';
+            list.innerHTML = entries.map(entry => `
+                <div class="entry" onclick="viewEntry(${entry.id})">
+                    <div class="entry-date">${entry.date}</div>
+                    <div class="entry-preview">${entry.transcript.substring(0, 100)}...</div>
+                </div>
+            `).join('');
+        }
+        
+        function viewEntry(id) {
+            const entry = entries.find(e => e.id === id);
+            if (entry) {
+                transcript.textContent = `"${entry.transcript}"`;
+                organized.innerHTML = entry.organized;
+                output.classList.add('active');
+            }
+        }
+        
+        // Load existing entries
+        renderEntries();
+    </script>
+</body>
+</html>
